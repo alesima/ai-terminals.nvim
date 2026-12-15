@@ -1,19 +1,20 @@
 -- ai-terminals.nvim
--- Toggle unificado para CLIs de IA (opencode, codex, devin, ...) em Neovim.
--- Usa Snacks.terminal quando disponível, com fallback para :terminal.
+-- Unified toggle for AI coding CLIs (opencode, codex, devin, claude, ...).
+-- Uses Snacks.terminal when available, with a built-in :terminal fallback.
 local M = {}
 
 ---@class AITerminalSpec
----@field cmd string Comando do CLI (ex: "opencode")
----@field desc? string Descrição curta
----@field key? string Keymap para toggle (ex: "<leader>ao")
----@field mode? string[] Modos do keymap
----@field opts? table Opções extras repassadas ao terminal
+---@field cmd string CLI command (e.g. "opencode")
+---@field desc? string Short description
+---@field key? string Keymap to toggle (e.g. "<leader>ao")
+---@field mode? string[] Keymap modes
+---@field opts? table Extra terminal options passed to the backend
 
 ---@class AITerminalsOpts
 ---@field terminals table<string, AITerminalSpec>
----@field terminal_opts? table Opções padrão do terminal (cwd, win, etc)
----@field auto_keymaps? boolean Cria keymaps de `key` automaticamente (default: true)
+---@field terminal_opts? table Default terminal options (cwd, win, ...)
+---@field auto_keymaps? boolean Create keymaps from `key` (default: true)
+---@field send_key? string|false Keymap to send editor context (default: "<leader>as", false to disable)
 
 local defaults = {
   terminals = {
@@ -28,10 +29,18 @@ local defaults = {
   },
   terminal_opts = {},
   auto_keymaps = true,
+  send_key = "<leader>as",
 }
 
 ---@type AITerminalsOpts
 M.options = vim.deepcopy(defaults)
+
+---Name of the last toggled/opened agent (used as the default send target).
+---@type string?
+M.last = nil
+
+-- Buffers/windows owned by the built-in fallback backend, keyed by agent name.
+local state = { builtin = {} }
 
 local function root_dir()
   local ok, lazyvim = pcall(require, "lazyvim.util")
@@ -49,29 +58,114 @@ local function has_snacks()
   return ok and snacks ~= nil
 end
 
----Abre/esconde o terminal do agente `name`.
----@param name string
-function M.toggle(name)
-  local spec = M.options.terminals[name]
-  if not spec then
-    vim.notify("[ai-terminals] agente desconhecido: " .. name, vim.log.levels.ERROR)
-    return
-  end
-
+---@param spec AITerminalSpec
+local function merged_opts(spec)
   local opts = vim.tbl_deep_extend("force", M.options.terminal_opts or {}, spec.opts or {})
   if opts.cwd == nil then
     opts.cwd = root_dir()
   end
-
-  if has_snacks() then
-    require("snacks.terminal").toggle(spec.cmd, opts)
-    return
-  end
-
-  vim.cmd("vsplit | terminal " .. spec.cmd)
+  return opts
 end
 
----Lista nomes dos agentes configurados (ordenado).
+---@param name string
+---@return AITerminalSpec?
+local function get_spec(name)
+  local spec = M.options.terminals[name]
+  if not spec then
+    vim.notify("[ai-terminals] unknown agent: " .. name, vim.log.levels.ERROR)
+    return nil
+  end
+  return spec
+end
+
+-- Opens (or reveals) the built-in fallback terminal for `name`, returns its buf.
+---@param name string
+---@param spec AITerminalSpec
+---@param opts table
+local function builtin_open(name, spec, opts)
+  local s = state.builtin[name]
+  if s and s.buf and vim.api.nvim_buf_is_valid(s.buf) then
+    for _, win in ipairs(vim.api.nvim_list_wins()) do
+      if vim.api.nvim_win_get_buf(win) == s.buf then
+        vim.api.nvim_set_current_win(win)
+        s.win = win
+        return s.buf
+      end
+    end
+    vim.cmd("vsplit")
+    vim.api.nvim_win_set_buf(0, s.buf)
+    s.win = vim.api.nvim_get_current_win()
+    return s.buf
+  end
+  vim.cmd("vsplit")
+  local buf = vim.api.nvim_create_buf(false, true)
+  vim.api.nvim_win_set_buf(0, buf)
+  vim.fn.termopen(spec.cmd, { cwd = opts.cwd })
+  state.builtin[name] = { buf = buf, win = vim.api.nvim_get_current_win() }
+  return buf
+end
+
+---@param name string
+---@param spec AITerminalSpec
+---@param opts table
+local function builtin_toggle(name, spec, opts)
+  local s = state.builtin[name]
+  if s and s.win and vim.api.nvim_win_is_valid(s.win) then
+    vim.api.nvim_win_hide(s.win)
+    s.win = nil
+    return
+  end
+  builtin_open(name, spec, opts)
+end
+
+---Find the most recent terminal buffer running `cmd` (matches buffer name).
+---@param cmd string
+local function find_term_buf(cmd)
+  local best = nil
+  for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+    if vim.api.nvim_buf_is_valid(buf) and vim.bo[buf].buftype == "terminal" then
+      local bufname = vim.api.nvim_buf_get_name(buf)
+      if bufname:find(cmd, 1, true) then
+        best = buf
+      end
+    end
+  end
+  return best
+end
+
+---Open (show) the agent terminal without closing it if already visible.
+---@param name string
+function M.open(name)
+  local spec = get_spec(name)
+  if not spec then
+    return
+  end
+  local opts = merged_opts(spec)
+  if has_snacks() then
+    require("snacks.terminal").open(spec.cmd, opts)
+  else
+    builtin_open(name, spec, opts)
+  end
+  M.last = name
+end
+
+---Toggle the agent terminal.
+---@param name string
+function M.toggle(name)
+  local spec = get_spec(name)
+  if not spec then
+    return
+  end
+  local opts = merged_opts(spec)
+  if has_snacks() then
+    require("snacks.terminal").toggle(spec.cmd, opts)
+  else
+    builtin_toggle(name, spec, opts)
+  end
+  M.last = name
+end
+
+---List configured agent names (sorted).
 ---@return string[]
 function M.list()
   local names = {}
@@ -82,19 +176,83 @@ function M.list()
   return names
 end
 
----Picker para escolher e alternar um agente. Usa vim.ui.select
----(integra com snacks.picker, telescope, fzf-lua automaticamente).
-function M.pick()
+---Picker to choose an agent. Calls `cb(name)` when one is picked;
+---with no callback it toggles the picked agent.
+---@param cb? fun(name: string)
+function M.pick(cb)
   local names = M.list()
   if #names == 0 then
-    vim.notify("[ai-terminals] nenhum agente configurado", vim.log.levels.WARN)
+    vim.notify("[ai-terminals] no agents configured", vim.log.levels.WARN)
     return
   end
   vim.ui.select(names, { prompt = "AI terminal:" }, function(choice)
-    if choice then
+    if not choice then
+      return
+    end
+    if cb then
+      cb(choice)
+    else
       M.toggle(choice)
     end
   end)
+end
+
+---Send arbitrary text to the agent's terminal (opens it first).
+---Falls back to the system clipboard if the terminal channel is not ready.
+---@param name? string Defaults to the last used agent (or a picker).
+---@param text string
+function M.send(name, text)
+  if text == nil or text == "" then
+    vim.notify("[ai-terminals] nothing to send", vim.log.levels.WARN)
+    return
+  end
+  if name == nil or name == "" then
+    if M.last then
+      M.send(M.last, text)
+    else
+      M.pick(function(choice)
+        M.send(choice, text)
+      end)
+    end
+    return
+  end
+
+  local spec = get_spec(name)
+  if not spec then
+    return
+  end
+  M.open(name)
+
+  local payload = text
+  if payload:sub(-1) ~= "\n" then
+    payload = payload .. "\n"
+  end
+  vim.defer_fn(function()
+    local buf = find_term_buf(spec.cmd)
+    local job = buf and vim.b[buf].terminal_job_id
+    if job then
+      pcall(vim.api.nvim_chan_send, job, payload)
+    else
+      vim.fn.setreg("+", text)
+      vim.notify("[ai-terminals] terminal not ready — context copied to clipboard", vim.log.levels.WARN)
+    end
+  end, 250)
+end
+
+---@class AISendOpts
+---@field range? { [1]: integer, [2]: integer } 1-based start/end lines (visual selection)
+
+---Build editor context (file ref, selection, diagnostics) and send it.
+---@param name? string Defaults to the last used agent (or a picker).
+---@param opts? AISendOpts
+function M.send_current(name, opts)
+  local context = require("ai-terminals.context")
+  local text = context.build(opts)
+  if text == "" then
+    vim.notify("[ai-terminals] nothing to send (no file context)", vim.log.levels.WARN)
+    return
+  end
+  M.send(name, text)
 end
 
 local function setup_commands()
@@ -106,7 +264,18 @@ local function setup_commands()
     M.pick()
   end, {
     nargs = "?",
-    desc = "Toggle AI terminal (ou abre picker sem args)",
+    desc = "Toggle AI terminal (or open picker without args)",
+    complete = function()
+      return M.list()
+    end,
+  })
+
+  vim.api.nvim_create_user_command("AITerminalsSend", function(cmd_opts)
+    M.send_current(cmd_opts.args ~= "" and cmd_opts.args or nil)
+  end, {
+    nargs = "?",
+    range = true,
+    desc = "Send file/selection context to an AI terminal",
     complete = function()
       return M.list()
     end,
@@ -123,6 +292,18 @@ local function setup_keymaps()
         M.toggle(name)
       end, { desc = (spec.desc or name) .. " (ai-terminals)" })
     end
+  end
+
+  local send_key = M.options.send_key
+  if send_key and send_key ~= "" then
+    vim.keymap.set("n", send_key, function()
+      M.send_current(nil)
+    end, { desc = "Send file context to AI (ai-terminals)" })
+    vim.keymap.set("x", send_key, function()
+      local srow = vim.fn.getpos("'<")[2]
+      local erow = vim.fn.getpos("'>")[2]
+      M.send_current(nil, { range = { srow, erow } })
+    end, { desc = "Send selection to AI (ai-terminals)" })
   end
 end
 

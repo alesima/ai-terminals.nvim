@@ -23,9 +23,16 @@ function M.check()
 
   local snacks_ok, _ = pcall(require, "snacks.terminal")
   if snacks_ok then
-    health.ok("snacks.terminal disponível (toggle flutuante)")
+    health.ok("snacks.terminal available (floating toggle)")
   else
-    health.info("snacks.terminal ausente — usando fallback :terminal")
+    health.info("snacks.terminal missing — using built-in :terminal fallback")
+  end
+
+  local ctx_ok, ctx = pcall(require, "ai-terminals.context")
+  if ctx_ok and ctx.build then
+    health.ok("context module loaded (file/selection/diagnostics sending)")
+  else
+    health.error("context module failed to load")
   end
 end
 

@@ -1,64 +1,200 @@
 # ai-terminals.nvim
 
-Toggle unificado para CLIs de IA no Neovim: **opencode**, **codex**, **devin**, **claude**, **gemini**, **aider**, **cursor**, **copilot** (e qualquer outro CLI).
+[![release](https://img.shields.io/github/v/release/alesima/ai-terminals.nvim)](https://github.com/alesima/ai-terminals.nvim/releases)
+[![license](https://img.shields.io/github/license/alesima/ai-terminals.nvim)](LICENSE)
 
-Usa `Snacks.terminal` quando disponível (LazyVim), com fallback para `:terminal` puro. Picker via `vim.ui.select` — funciona com snacks.picker, telescope, fzf-lua automaticamente.
+One picker to rule your AI coding CLIs. Toggle **opencode**, **codex**,
+**devin**, **claude**, **gemini**, **aider**, **cursor-agent** and
+**copilot** from Neovim — and send editor context (file, selection,
+diagnostics) straight into the agent's terminal.
 
-## Instalação (lazy.nvim)
+![demo](docs/demo.gif)
+
+## Why?
+
+Every AI CLI wants to live in your terminal, but each needs its own
+keymap, its own toggle logic, its own context plumbing. `ai-terminals.nvim`
+gives you one consistent interface for all of them:
+
+- 🔀 **One toggle per agent** (`<leader>ao`, `<leader>ax`, …) plus a unified
+  picker (`:AITerminals`)
+- 📎 **Send context** — current file, visual selection and diagnostics —
+  with `<leader>as` or `:AITerminalsSend`
+- 🪟 **Snacks.terminal backend** when available (LazyVim), transparent
+  fallback to built-in `:terminal`
+- ✅ `:checkhealth ai-terminals` tells you which CLIs are on your `PATH`
+- 🧩 Bring your own CLI: any terminal command can be an "agent"
+
+## Requirements
+
+- Neovim >= 0.10
+- One or more AI CLIs installed (`opencode`, `codex`, `claude`, …)
+- Optional: [snacks.nvim](https://github.com/folke/snacks.nvim) (bundled with
+  LazyVim) for floating toggles and enhanced `vim.ui.select`
+
+## Installation
+
+### lazy.nvim (recommended)
 
 ```lua
 {
   "alesima/ai-terminals.nvim",
+  version = "*", -- latest stable release
   event = "VeryLazy",
-  opts = {
-    -- terminals = {
-    --   opencode = { cmd = "opencode", desc = "Opencode", key = "<leader>ao" },
-    --   codex = { cmd = "codex", desc = "Codex", key = "<leader>ax" },
-    --   devin = { cmd = "devin", desc = "Devin", key = "<leader>ad" },
-    --   claude = { cmd = "claude", desc = "Claude Code", key = "<leader>ac" },
-    -- },
-  },
+  opts = {},
 }
 ```
 
-Com LazyVim + `opts`, o `setup()` é chamado automaticamente. Sem lazy, chame `require("ai-terminals").setup()`.
+With LazyVim, `opts = {}` calls `setup()` automatically. Without a plugin
+manager that handles `opts`, call setup explicitly:
 
-## Uso
+```lua
+require("ai-terminals").setup({})
+```
 
-| Atalho / comando | Ação |
-|---|---|
-| `<leader>ao` | Toggle opencode |
-| `<leader>ax` | Toggle codex |
-| `<leader>ad` | Toggle devin |
-| `<leader>ac` | Toggle claude |
-| `:AITerminals` | Picker com todos os agentes |
-| `:AITerminals gemini` | Toggle direto de um agente (vale p/ aider, cursor, copilot...) |
-| `:checkhealth ai-terminals` | Verifica se os CLIs estão no PATH |
+### vim.pack
 
-## Configuração
+```lua
+vim.pack.add({ { src = "https://github.com/alesima/ai-terminals.nvim" } })
+require("ai-terminals").setup({})
+```
+
+## Usage
+
+| Key / Command          | Action                                              |
+| ---------------------- | --------------------------------------------------- |
+| `<leader>ao`           | Toggle opencode                                     |
+| `<leader>ax`           | Toggle codex                                         |
+| `<leader>ad`           | Toggle devin                                         |
+| `<leader>ac`           | Toggle claude                                        |
+| `<leader>as`           | Send file/selection context to the agent (last used, or picker) |
+| `:AITerminals`         | Picker with all configured agents                   |
+| `:AITerminals gemini`  | Toggle a specific agent directly                    |
+| `:AITerminalsSend`     | Send current file context                           |
+| `:'<,'>AITerminalsSend`| Send the visual selection (range supported)         |
+| `:checkhealth ai-terminals` | Verify which CLIs are installed                |
+
+### Sending context
+
+Place the cursor (or select lines in visual mode) and hit `<leader>as`.
+The plugin builds a snippet like this and types it into the agent's
+terminal:
+
+```
+File: lua/ai-terminals/init.lua (lines 52-60)
+```lua
+local opts = vim.tbl_deep_extend(...)
+```
+Diagnostics:
+- [ERROR] line 57: undefined global `foo` (lua_ls)
+```
+
+No agent open yet? A picker asks which one to use, then remembers it
+(`require("ai-terminals").last`) for the next send. If the terminal
+channel is not ready, the snippet is copied to the `+` register instead —
+you never lose it.
+
+### Deep opencode integration (optional companion)
+
+`ai-terminals.nvim` is intentionally backend-agnostic: it types plain text
+into any TUI. If `opencode` is your daily driver and you want structured
+context (`@this`, `@diagnostics`, accept/reject edits inside Neovim),
+pair it with
+[opencode.nvim](https://github.com/NickvanDyke/opencode.nvim):
+
+```lua
+{ "NickvanDyke/opencode.nvim", event = "VeryLazy", config = function()
+  vim.keymap.set({ "n", "x" }, "<leader>oa", function()
+    require("opencode").ask("@this: ")
+  end, { desc = "Ask opencode" })
+end }
+```
+
+The two plugins complement each other: `ai-terminals.nvim` for uniform
+toggles across CLIs, `opencode.nvim` for deep opencode-specific workflows.
+
+## Configuration
 
 ```lua
 require("ai-terminals").setup({
   terminals = {
     opencode = { cmd = "opencode", desc = "Opencode", key = "<leader>ao", mode = { "n", "t" } },
-    gemini = { cmd = "gemini", desc = "Gemini CLI", key = "<leader>ag", mode = { "n", "t" } }, -- opt-in: sem key por default
+    -- Opt in to a keymap for an agent that has none by default:
+    gemini = { cmd = "gemini", desc = "Gemini CLI", key = "<leader>ag", mode = { "n", "t" } },
+    -- Any command can be an agent:
+    -- mybot = { cmd = "mybot --tui", desc = "My Bot" },
   },
   terminal_opts = {
-    -- cwd = "/projeto", -- default: LazyVim.root() ou cwd
-    -- win = { position = "float" },
+    -- cwd = "/path/to/project", -- default: LazyVim.root() or cwd
+    -- win = { position = "float" }, -- passed to Snacks.terminal
   },
-  auto_keymaps = true,
+  auto_keymaps = true, -- create keymaps from each `key`
+  send_key = "<leader>as", -- false to disable the send keymaps
 })
 ```
 
-## API Lua
+Defaults ship with eight agents. Only `opencode`, `codex`, `devin` and
+`claude` have keymaps out of the box; the rest (`gemini`, `aider`,
+`cursor-agent`, `copilot`) are one picker keystroke away — add a `key`
+whenever you adopt one.
+
+## Lua API
 
 ```lua
-require("ai-terminals").toggle("opencode")
-require("ai-terminals").pick()
-require("ai-terminals").list() -- { "aider", "claude", "codex", "copilot", "cursor", "devin", "gemini", "opencode" }
+local ai = require("ai-terminals")
+
+ai.toggle("opencode")      -- show/hide the agent terminal
+ai.open("codex")           -- show without ever hiding
+ai.pick()                  -- choose an agent from a picker
+ai.pick(function(name)     -- choose, then do something with it
+  ai.toggle(name)
+end)
+ai.list()                  -- { "aider", "claude", "codex", ... }
+ai.last                    -- last toggled/opened agent (or nil)
+
+ai.send("opencode", "explain this: ...") -- type text into the terminal
+ai.send_current()          -- build context from cursor position and send
+ai.send_current("claude", { range = { 8, 14 } }) -- explicit line range
+
+require("ai-terminals.context").build() -- "File: ..." snippet ("" if none)
+require("ai-terminals.context").build({ range = { 8, 14 } })
 ```
 
-## Licença
+## Health
 
-MIT
+```
+:checkhealth ai-terminals
+```
+
+Reports the module status, which configured CLIs resolve on your `PATH`,
+and whether the Snacks backend is active.
+
+## FAQ
+
+**Does it replace opencode.nvim / codecompanion / avante?**
+No. Those are deep, single-provider integrations. This plugin is a thin,
+uniform terminal layer across providers — useful on its own, and a good
+companion to any of them.
+
+**Which terminal backend is used?**
+`Snacks.terminal` if it can be required, otherwise built-in `:terminal`
+splits. No hard dependencies.
+
+**My CLI is not in the default list?**
+Add it under `terminals` with any `cmd` — the picker, toggle, send and
+health check work for every entry.
+
+## Contributing
+
+Issues and PRs are welcome. Please keep it dependency-free and test with
+plain `nvim --headless --noplugin` (see below).
+
+```sh
+nvim --headless --noplugin --cmd "set rtp+=." \
+  -c "lua require('ai-terminals').setup(); print(table.concat(require('ai-terminals').list(), ','))" \
+  -c "qa"
+```
+
+## License
+
+MIT — see [LICENSE](LICENSE).
