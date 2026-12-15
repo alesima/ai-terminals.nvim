@@ -1,6 +1,6 @@
 # ai-terminals.nvim
 
-Toggle unificado para CLIs de IA no Neovim: **opencode**, **codex**, **devin** (e qualquer outro CLI).
+Toggle unificado para CLIs de IA no Neovim: **opencode**, **codex**, **devin**, **claude**, **gemini**, **aider**, **cursor**, **copilot** (e qualquer outro CLI).
 
 Usa `Snacks.terminal` quando disponível (LazyVim), com fallback para `:terminal` puro. Picker via `vim.ui.select` — funciona com snacks.picker, telescope, fzf-lua automaticamente.
 
@@ -30,8 +30,9 @@ Com LazyVim + `opts`, o `setup()` é chamado automaticamente. Sem lazy, chame `r
 | `<leader>ao` | Toggle opencode |
 | `<leader>ax` | Toggle codex |
 | `<leader>ad` | Toggle devin |
+| `<leader>ac` | Toggle claude |
 | `:AITerminals` | Picker com todos os agentes |
-| `:AITerminals opencode` | Toggle direto de um agente |
+| `:AITerminals gemini` | Toggle direto de um agente (vale p/ aider, cursor, copilot...) |
 | `:checkhealth ai-terminals` | Verifica se os CLIs estão no PATH |
 
 ## Configuração
@@ -40,6 +41,7 @@ Com LazyVim + `opts`, o `setup()` é chamado automaticamente. Sem lazy, chame `r
 require("ai-terminals").setup({
   terminals = {
     opencode = { cmd = "opencode", desc = "Opencode", key = "<leader>ao", mode = { "n", "t" } },
+    gemini = { cmd = "gemini", desc = "Gemini CLI", key = "<leader>ag", mode = { "n", "t" } }, -- opt-in: sem key por default
   },
   terminal_opts = {
     -- cwd = "/projeto", -- default: LazyVim.root() ou cwd
@@ -54,7 +56,7 @@ require("ai-terminals").setup({
 ```lua
 require("ai-terminals").toggle("opencode")
 require("ai-terminals").pick()
-require("ai-terminals").list() -- { "codex", "devin", "opencode" }
+require("ai-terminals").list() -- { "aider", "claude", "codex", "copilot", "cursor", "devin", "gemini", "opencode" }
 ```
 
 ## Licença
