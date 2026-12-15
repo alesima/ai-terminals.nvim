@@ -78,7 +78,8 @@ require("ai-terminals").setup({})
 
 Place the cursor (or select lines in visual mode) and hit `<leader>as`.
 The plugin builds a snippet like this and types it into the agent's
-terminal:
+terminal (raw bytes — a trailing newline submits, just like pasting
+by hand):
 
 ```
 File: lua/ai-terminals/init.lua (lines 52-60)

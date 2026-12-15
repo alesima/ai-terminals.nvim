@@ -7,17 +7,17 @@ function M.check()
 
   local ok, mod = pcall(require, "ai-terminals")
   if not ok then
-    health.error("require('ai-terminals') falhou: " .. tostring(mod))
+    health.error("require('ai-terminals') failed: " .. tostring(mod))
     return
   end
-  health.ok("módulo carregado")
+  health.ok("module loaded")
 
   for _, name in ipairs(mod.list()) do
     local spec = mod.options.terminals[name]
     if vim.fn.executable(spec.cmd) == 1 then
-      health.ok(name .. ": `" .. spec.cmd .. "` encontrado no PATH")
+      health.ok(name .. ": `" .. spec.cmd .. "` found on PATH")
     else
-      health.warn(name .. ": `" .. spec.cmd .. "` NÃO encontrado no PATH")
+      health.warn(name .. ": `" .. spec.cmd .. "` NOT found on PATH")
     end
   end
 

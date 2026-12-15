@@ -227,16 +227,28 @@ function M.send(name, text)
   if payload:sub(-1) ~= "\n" then
     payload = payload .. "\n"
   end
-  vim.defer_fn(function()
+  -- NOTE: no bracketed-paste markers — opencode 2.5.1 swallows them as
+  -- unknown escape sequences and shows nothing. Raw bytes it is; the
+  -- trailing newline submits, which is what you want for "send".
+  -- Paste with retries: TUI CLIs may need a moment before their pty
+  -- channel is ready (cold boot, MCP init, ...). Give up after ~2s.
+  local attempts = 0
+  local function try_paste()
+    attempts = attempts + 1
     local buf = find_term_buf(spec.cmd)
     local job = buf and vim.b[buf].terminal_job_id
-    if job then
+    if job and vim.fn.jobwait({ job }, 0)[1] == -1 then
       pcall(vim.api.nvim_chan_send, job, payload)
-    else
-      vim.fn.setreg("+", text)
-      vim.notify("[ai-terminals] terminal not ready — context copied to clipboard", vim.log.levels.WARN)
+      return
     end
-  end, 250)
+    if attempts < 8 then
+      vim.defer_fn(try_paste, 250)
+      return
+    end
+    vim.fn.setreg("+", text)
+    vim.notify("[ai-terminals] terminal not ready — context copied to clipboard", vim.log.levels.WARN)
+  end
+  vim.defer_fn(try_paste, 250)
 end
 
 ---@class AISendOpts
@@ -300,6 +312,10 @@ local function setup_keymaps()
       M.send_current(nil)
     end, { desc = "Send file context to AI (ai-terminals)" })
     vim.keymap.set("x", send_key, function()
+      -- The callback runs while still in visual mode, before '< and '>
+      -- marks are set. Force-exit visual synchronously, then read marks.
+      local esc = vim.api.nvim_replace_termcodes("<Esc>", true, false, true)
+      vim.api.nvim_feedkeys(esc, "x", false)
       local srow = vim.fn.getpos("'<")[2]
       local erow = vim.fn.getpos("'>")[2]
       M.send_current(nil, { range = { srow, erow } })
