@@ -116,6 +116,20 @@ check("context: visual range header and lines", function()
   contains(out, "two\nthree", "range lines")
 end)
 
+check("context: long selections capped with omission note", function()
+  local lines = {}
+  for i = 1, 250 do
+    lines[#lines + 1] = "line " .. i
+  end
+  local buf = make_buf(lines)
+  vim.api.nvim_set_current_buf(buf)
+  local out = require("ai-terminals.context").build({ range = { 1, 250 } })
+  contains(out, "... (50 lines omitted)", "omission note")
+  contains(out, "line 1\n", "head kept")
+  contains(out, "line 250", "tail kept")
+  eq(out:find("line 150"), nil, "middle omitted")
+end)
+
 check("context: diagnostics capped at 20 with truncation note", function()
   local buf = make_buf({ "local x = 1" })
   vim.api.nvim_set_current_buf(buf)

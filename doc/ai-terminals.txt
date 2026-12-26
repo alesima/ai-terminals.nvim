@@ -14,6 +14,10 @@ yourself):
     fallback to built-in `:terminal` splits; no hard dependencies
   - `:checkhealth ai-terminals` reports which CLIs are on your PATH
 
+It is deliberately thin: no session persistence across restarts, no
+next-edit predictions, no single-provider lock-in — built for people
+who switch between coding agents daily.
+
 The plugin only types plain text into agent TUIs. Pair it with a deep
 single-provider integration (for example opencode.nvim) when you need
 structured features such as `@this` mentions or in-editor diffs.

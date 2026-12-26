@@ -57,6 +57,7 @@ local function fence(ft, text)
 end
 
 local MAX_DIAGNOSTICS = 20
+local MAX_CONTEXT_LINES = 200
 
 local function format_diagnostics(buf, srow, erow)
   local diags = {}
@@ -112,6 +113,14 @@ function M.build(opts)
       srow, erow = erow, srow
     end
     local lines = vim.api.nvim_buf_get_lines(buf, srow - 1, erow, false)
+    if #lines > MAX_CONTEXT_LINES then
+      local half = math.floor(MAX_CONTEXT_LINES / 2)
+      local omitted = #lines - MAX_CONTEXT_LINES
+      local capped = vim.list_slice(lines, 1, half)
+      capped[#capped + 1] = string.format("... (%d lines omitted)", omitted)
+      vim.list_extend(capped, vim.list_slice(lines, #lines - half + 1))
+      lines = capped
+    end
     parts[#parts + 1] = string.format("File: %s (lines %d-%d)", path, srow, erow)
     parts[#parts + 1] = fence(ft, table.concat(lines, "\n"))
   else

@@ -8,6 +8,10 @@ One picker to rule your AI coding CLIs. Toggle **opencode**, **codex**,
 **copilot**, **crush**, **goose** and **pi** from Neovim — and send editor
 context (file, selection, diagnostics) straight into the agent's terminal.
 
+Deliberately thin and provider-agnostic: built for people who switch
+between coding agents daily. No lock-in, no framework, no session
+magic — just toggles and context, in ~500 lines with zero dependencies.
+
 ![demo](docs/demo.gif)
 
 ## Why?
@@ -179,6 +183,22 @@ and whether the Snacks backend is active.
 
 ## FAQ
 
+## How it compares
+
+|  | ai-terminals.nvim | [folke/sidekick.nvim](https://github.com/folke/sidekick.nvim) | [opencode.nvim](https://github.com/NickvanDyke/opencode.nvim) | [agent-term.nvim](https://github.com/alsi-lawr/agent-term.nvim) |
+| --- | --- | --- | --- | --- |
+| One interface for many agent CLIs | ✅ | ✅ | opencode only | ✅ |
+| Send editor context (file/selection/diagnostics) | ✅ | ✅ | ✅ | ✅ |
+| Send from neo-tree/oil buffers | ✅ | — | — | — |
+| Zero hard dependencies | ✅ | tmux/zellij optional | Snacks | — |
+| Sessions survive editor restarts | ❌ by design | ✅ (tmux/zellij) | — | ✅ |
+| Next-edit suggestions | ❌ | ✅ | ❌ | ❌ |
+| Deep single-provider integration | ❌ | ❌ | ✅ | ❌ |
+
+If you want persistent sessions or next-edit suggestions, use sidekick.
+If you live in opencode, pair this with opencode.nvim. This plugin is
+the thin uniform layer underneath either choice.
+
 **Does it replace opencode.nvim / codecompanion / avante?**
 No. Those are deep, single-provider integrations. This plugin is a thin,
 uniform terminal layer across providers — useful on its own, and a good
@@ -204,6 +224,11 @@ make test
 It drives context building, diagnostics capping, health checks and a
 toggle+send round-trip through the built-in terminal backend — no
 plugins required. CI runs the same suite (plus stylua) on Ubuntu.
+
+---
+
+By [Alex Silva](https://github.com/alesima) — fractional CTO & SRE
+consultant. More at [alexsilvas.com](https://alexsilvas.com/).
 
 ## License
 
