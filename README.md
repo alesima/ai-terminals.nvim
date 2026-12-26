@@ -9,8 +9,8 @@ One picker to rule your AI coding CLIs. Toggle **opencode**, **codex**,
 context (file, selection, diagnostics) straight into the agent's terminal.
 
 Deliberately thin and provider-agnostic: built for people who switch
-between coding agents daily. No lock-in, no framework, no session
-magic — just toggles and context, in ~500 lines with zero dependencies.
+between coding agents daily. No lock-in, no framework — just toggles
+and context, in ~600 lines with zero dependencies.
 
 ![demo](docs/demo.gif)
 
@@ -26,7 +26,10 @@ gives you one consistent interface for all of them:
   with `<leader>as` or `:AITerminalsSend`. Works from neo-tree/oil buffers
   too (sends the entry under the cursor)
 - 🪟 **Snacks.terminal backend** when available (LazyVim), transparent
-  fallback to built-in `:terminal`
+  fallback to built-in `:terminal` splits. No hard dependencies.
+- ♻️ **Persistent sessions (optional)** — `tmux = true` on an agent runs
+  it in a tmux session that survives closing Neovim; reopening reattaches.
+  Per-agent `env`, `cwd` (via `opts`) and window `view` also supported
 - ✅ `:checkhealth ai-terminals` tells you which CLIs are on your `PATH`;
   toggling a missing CLI fails soft with a clear error (no broken
   terminal), and the picker marks missing agents `(not on PATH)`
@@ -134,6 +137,8 @@ require("ai-terminals").setup({
     gemini = { cmd = "gemini", desc = "Gemini CLI", key = "<leader>ag", mode = { "n", "t" } },
     -- Any command can be an agent:
     -- mybot = { cmd = "mybot --tui", desc = "My Bot" },
+    -- Persistent tmux-backed session + env + panel view:
+    -- opencode = { cmd = "opencode", tmux = true, view = "right", env = { FOO = "bar" } },
   },
   terminal_opts = {
     -- cwd = "/path/to/project", -- default: LazyVim.root() or cwd
@@ -167,6 +172,7 @@ ai.last                    -- last toggled/opened agent (or nil)
 ai.send("opencode", "explain this: ...") -- type text into the terminal
 ai.send_current()          -- build context from cursor position and send
 ai.send_current("claude", { range = { 8, 14 } }) -- explicit line range
+ai.status()        -- statusline text for the last agent ("" when none)
 
 require("ai-terminals.context").build() -- "File: ..." snippet ("" if none)
 require("ai-terminals.context").build({ range = { 8, 14 } })
@@ -191,7 +197,7 @@ and whether the Snacks backend is active.
 | Send editor context (file/selection/diagnostics) | ✅ | ✅ | ✅ | ✅ |
 | Send from neo-tree/oil buffers | ✅ | — | — | — |
 | Zero hard dependencies | ✅ | tmux/zellij optional | Snacks | — |
-| Sessions survive editor restarts | ❌ by design | ✅ (tmux/zellij) | — | ✅ |
+| Sessions survive editor restarts | ✅ optional (tmux) | ✅ (tmux/zellij) | — | ✅ |
 | Next-edit suggestions | ❌ | ✅ | ❌ | ❌ |
 | Deep single-provider integration | ❌ | ❌ | ✅ | ❌ |
 

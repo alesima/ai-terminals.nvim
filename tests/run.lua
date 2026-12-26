@@ -63,6 +63,9 @@ ai.setup({
     dummy2 = { cmd = "cat" },
     dummyargs = { cmd = "cat -n" },
     missingdummy = { cmd = "definitely-not-a-real-binary-xyz" },
+    dummyenv = { cmd = "sh -c 'echo ENVVAL=$AI_TERMINALS_TEST_ENV'", env = { AI_TERMINALS_TEST_ENV = "hello-env" } },
+    dummyview = { cmd = "cat", view = "bottom" },
+    tmuxdummy = { cmd = "cat", tmux = true },
   },
 })
 
@@ -82,6 +85,17 @@ end)
 check("unknown agent toggle is a no-op, not an error", function()
   local ok = pcall(ai.toggle, "does-not-exist")
   eq(ok, true, "toggle unknown")
+end)
+
+check("status() reflects last agent and missing binaries", function()
+  eq(ai.status(), "", "no last agent initially")
+  eq(ai.toggle("dummy"), true, "toggle dummy")
+  eq(ai.status(), "dummy", "last agent reported")
+  ai.toggle("dummy")
+  local previous = ai.last
+  ai.last = "missingdummy"
+  contains(ai.status(), "(missing)", "missing marked")
+  ai.last = previous
 end)
 
 check("context: unnamed buffer builds empty snippet", function()
@@ -303,6 +317,59 @@ check("two agents sharing one cmd get distinct terminals", function()
   end)
   eq(#term_bufs() >= 2, true, "distinct terminal buffers")
   ai.toggle("dummy2")
+end)
+
+check("env spec reaches the builtin terminal", function()
+  eq(ai.toggle("dummyenv"), true, "toggle env agent")
+  local found = vim.wait(3000, function()
+    for _, buf in ipairs(term_bufs()) do
+      if buf_contains(buf, "ENVVAL=hello-env") then
+        return true
+      end
+    end
+    return false
+  end)
+  eq(found, true, "env var visible in terminal")
+  ai.toggle("dummyenv")
+end)
+
+check("view spec toggles without error", function()
+  eq(ai.toggle("dummyview"), true, "toggle view agent")
+  eq(ai.toggle("dummyview"), true, "toggle view agent again")
+end)
+
+check("tmux spec persists across toggles (or fails soft without tmux)", function()
+  if vim.fn.executable("tmux") == 0 then
+    eq(ai.toggle("tmuxdummy"), false, "toggle without tmux")
+    return
+  end
+  local session = "ai-terminals-tmuxdummy"
+  vim.fn.system({ "tmux", "kill-session", "-t", session })
+  eq(ai.toggle("tmuxdummy"), true, "toggle tmux agent")
+  vim.wait(800, function()
+    return false
+  end)
+  vim.fn.system({ "tmux", "has-session", "-t", session })
+  eq(vim.v.shell_error, 0, "tmux session exists")
+  ai.send("tmuxdummy", "hello-tmux")
+  local sent = vim.wait(3000, function()
+    for _, buf in ipairs(term_bufs()) do
+      if buf_contains(buf, "hello-tmux") then
+        return true
+      end
+    end
+    return false
+  end)
+  eq(sent, true, "payload reaches tmux pane")
+  ai.toggle("tmuxdummy")
+  eq(ai.toggle("tmuxdummy"), true, "reattach after hide")
+  vim.wait(800, function()
+    return false
+  end)
+  vim.fn.system({ "tmux", "has-session", "-t", session })
+  eq(vim.v.shell_error, 0, "session survives hide/reattach")
+  ai.toggle("tmuxdummy")
+  vim.fn.system({ "tmux", "kill-session", "-t", session })
 end)
 
 check("plugin entry auto-applies defaults (zero-config)", function()

@@ -12,6 +12,8 @@ yourself):
     straight into the agent's terminal
   - Snacks.terminal backend when available (LazyVim), transparent
     fallback to built-in `:terminal` splits; no hard dependencies
+  - Optional tmux-backed sessions per agent (`tmux = true`) that
+    survive closing Neovim; reopening reattaches
   - `:checkhealth ai-terminals` reports which CLIs are on your PATH
 
 It is deliberately thin: no session persistence across restarts, no
@@ -83,6 +85,11 @@ Each terminal spec (`AITerminalSpec`) fields:
   cmd    CLI command (may contain arguments, e.g. "mybot --tui")
   id     Terminal identity for the Snacks backend (default: agent name).
          Set distinct ids when two agents share the same `cmd`.
+  tmux   Run inside a persistent tmux session (reattaches on reopen)
+  tmux_session
+         tmux session name (default: "ai-terminals-<name>")
+  view   Snacks window position: float|left|right|top|bottom
+  env    Extra environment variables for the terminal process
   desc   Short description used in keymap labels
   key    Keymap to toggle this agent (requires auto_keymaps)
   mode   Keymap modes (default { "n", "t" })
@@ -102,6 +109,8 @@ send(name, text)  Type text into the agent terminal (opens it first);
                   falls back to the `+` register when not ready
 send_current(name?, opts?)
                   Build context and send it; opts.range = {start, end}
+status()          Statusline-friendly text for the last used agent
+                  ("" when none, "<name> (missing)" when not on PATH)
 context.build({range=?})
                   Build the snippet ("" when nothing to send). From
                   oil/neo-tree buffers it sends the entry under the

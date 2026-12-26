@@ -47,6 +47,8 @@ What it does:
   into the agent's terminal with `<leader>as` / `:AITerminalsSend`
 - Snacks.terminal backend when available, built-in `:terminal` fallback —
   zero hard dependencies
+- Optional tmux-backed sessions (`tmux = true`) that survive closing
+  Neovim; reopening reattaches to the same agent process
 - `:checkhealth ai-terminals` tells you which CLIs are actually on PATH
 
 It's deliberately thin: plain text into any TUI, no lock-in to one

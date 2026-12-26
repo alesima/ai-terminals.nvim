@@ -61,10 +61,12 @@ extracted the pattern into a small plugin: **ai-terminals.nvim**.
 
 ## What it deliberately is not
 
-No session persistence across restarts, no next-edit suggestions, no
-single-provider lock-in. If you want those, use sidekick.nvim or a
-deep integration like opencode.nvim — this plugin pairs well with
-either as the uniform toggle/context layer underneath.
+Session persistence is opt-in per agent (`tmux = true`): the agent
+keeps running in tmux when you close Neovim, and reopening reattaches.
+Still no next-edit suggestions and no single-provider lock-in. If you
+want those, use sidekick.nvim or a deep integration like
+opencode.nvim — this plugin pairs well with either as the uniform
+toggle/context layer underneath.
 
 ## Install
 

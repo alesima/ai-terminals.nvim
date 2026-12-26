@@ -20,6 +20,9 @@ function M.check()
     else
       health.warn(name .. ": `" .. spec.cmd .. "` NOT found on PATH")
     end
+    if spec.tmux and vim.fn.executable("tmux") == 0 then
+      health.warn(name .. ": tmux persistence requested (`tmux = true`) but `tmux` NOT found on PATH")
+    end
   end
 
   local snacks_ok, _ = pcall(require, "snacks.terminal")
