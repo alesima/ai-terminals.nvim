@@ -1,0 +1,119 @@
+*ai-terminals.txt*  Unified toggles for AI coding CLIs
+
+INTRODUCTION                                                  *ai-terminals*
+
+ai-terminals.nvim gives Neovim one consistent interface for AI coding
+CLI tools (opencode, codex, devin, claude, hermes, gemini, aider,
+cursor-agent, copilot, and any command you add yourself):
+
+  - One toggle per agent plus a unified picker (`:AITerminals`)
+  - Send editor context (file ref, visual selection, diagnostics)
+    straight into the agent's terminal
+  - Snacks.terminal backend when available (LazyVim), transparent
+    fallback to built-in `:terminal` splits; no hard dependencies
+  - `:checkhealth ai-terminals` reports which CLIs are on your PATH
+
+The plugin only types plain text into agent TUIs. Pair it with a deep
+single-provider integration (for example opencode.nvim) when you need
+structured features such as `@this` mentions or in-editor diffs.
+
+REQUIREMENTS                                               *ai-terminals-req*
+
+  - Neovim >= 0.10
+  - One or more AI CLIs installed
+  - Optional: snacks.nvim (bundled with LazyVim)
+
+INSTALLATION                                                *ai-terminals-install*
+
+lazy.nvim (with LazyVim, `opts = {}` calls `setup()` automatically):
+>
+    { "alesima/ai-terminals.nvim", version = "*", event = "VeryLazy", opts = {} }
+<
+vim.pack:
+>
+    vim.pack.add({ { src = "https://github.com/alesima/ai-terminals.nvim" } })
+    require("ai-terminals").setup({})
+<
+
+COMMANDS                                                      *ai-terminals-cmd*
+
+:AITerminals [agent]
+    Toggle `agent`, or open the picker when no argument is given.
+:AITerminalsSend [agent]
+    Send current file/selection context to `agent` (last used agent
+    or picker when omitted). Range/visual mappings are supported.
+
+KEYMAPS                                                      *ai-terminals-keys*
+
+Default keymaps (modes n/t unless noted):
+  <leader>ao  Toggle opencode
+  <leader>ax  Toggle codex
+  <leader>ad  Toggle devin
+  <leader>ac  Toggle claude
+  <leader>ah  Toggle hermes (Hermes Agent)
+  <leader>as  Send context (n: cursor line, x: visual selection)
+
+CONFIGURATION                                              *ai-terminals-config*
+
+>
+    require("ai-terminals").setup({
+      terminals = {
+        opencode = { cmd = "opencode", desc = "Opencode", key = "<leader>ao", mode = { "n", "t" } },
+        gemini   = { cmd = "gemini", desc = "Gemini CLI", key = "<leader>ag", mode = { "n", "t" } },
+        -- Any command can be an agent:
+        -- mybot = { cmd = "mybot --tui", desc = "My Bot" },
+      },
+      terminal_opts = {
+        -- cwd = "/path/to/project", -- default: LazyVim.root() or cwd
+      },
+      auto_keymaps = true,   -- create keymaps from each `key`
+      send_key = "<leader>as", -- false to disable the send keymaps
+    })
+<
+
+Each terminal spec (`AITerminalSpec`) fields:
+  cmd    CLI command (may contain arguments, e.g. "mybot --tui")
+  id     Terminal identity for the Snacks backend (default: agent name).
+         Set distinct ids when two agents share the same `cmd`.
+  desc   Short description used in keymap labels
+  key    Keymap to toggle this agent (requires auto_keymaps)
+  mode   Keymap modes (default { "n", "t" })
+  opts   Extra terminal options passed to the Snacks backend
+
+Defaults ship with nine agents; only opencode, codex, devin, claude and
+hermes have keymaps out of the box.
+
+LUA API                                                        *ai-terminals-api*
+
+toggle(name)      Toggle the agent terminal
+open(name)        Show without ever hiding
+pick(cb?)         Choose an agent from a picker; toggles when no cb
+list()            Sorted configured agent names
+last              Last toggled/opened agent (or nil)
+send(name, text)  Type text into the agent terminal (opens it first);
+                  falls back to the `+` register when not ready
+send_current(name?, opts?)
+                  Build context and send it; opts.range = {start, end}
+context.build({range=?})
+                  Build the snippet ("" when nothing to send)
+
+The context snippet looks like:
+>
+    File: lua/ai-terminals/init.lua (lines 52-60)
+    ```lua
+    local opts = vim.tbl_deep_extend(...)
+    ```
+    Diagnostics:
+    - [ERROR] line 57: undefined global `foo` (lua_ls)
+<
+Diagnostics are capped at 20 entries with a truncation note.
+
+HEALTH                                                        *ai-terminals-health*
+
+:checkhealth ai-terminals
+
+Reports module status, which configured CLIs resolve on your PATH
+(only the binary of a multi-word cmd is checked), and whether the
+Snacks backend is active.
+
+vim:tw=78:ts=8:ft=help:norl:

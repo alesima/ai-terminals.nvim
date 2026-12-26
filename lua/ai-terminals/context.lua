@@ -9,8 +9,12 @@ local function relpath(buf)
     return nil
   end
   local cwd = vim.fn.getcwd()
-  if abs:sub(1, #cwd) == cwd then
-    return abs:sub(#cwd + 2)
+  if cwd == "/" then
+    return abs:sub(2)
+  end
+  local prefix = cwd .. "/"
+  if abs:sub(1, #prefix) == prefix then
+    return abs:sub(#prefix + 1)
   end
   return abs
 end
@@ -18,6 +22,8 @@ end
 local function fence(ft, text)
   return string.format("```%s\n%s\n```", ft ~= "" and ft or "text", text)
 end
+
+local MAX_DIAGNOSTICS = 20
 
 local function format_diagnostics(buf, srow, erow)
   local diags = {}
@@ -27,6 +33,11 @@ local function format_diagnostics(buf, srow, erow)
       local src = d.source and (" (" .. d.source .. ")") or ""
       diags[#diags + 1] = string.format("- [%s] line %d: %s%s", sev, row, d.message, src)
     end
+  end
+  if #diags > MAX_DIAGNOSTICS then
+    local total = #diags
+    diags = vim.list_slice(diags, 1, MAX_DIAGNOSTICS)
+    diags[#diags + 1] = string.format("- ... truncated: showing %d of %d diagnostics", MAX_DIAGNOSTICS, total)
   end
   return diags
 end

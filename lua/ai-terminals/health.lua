@@ -14,7 +14,8 @@ function M.check()
 
   for _, name in ipairs(mod.list()) do
     local spec = mod.options.terminals[name]
-    if vim.fn.executable(spec.cmd) == 1 then
+    local binary = spec.cmd:match("^(%S+)") or spec.cmd
+    if vim.fn.executable(binary) == 1 then
       health.ok(name .. ": `" .. spec.cmd .. "` found on PATH")
     else
       health.warn(name .. ": `" .. spec.cmd .. "` NOT found on PATH")

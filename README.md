@@ -188,14 +188,17 @@ health check work for every entry.
 
 ## Contributing
 
-Issues and PRs are welcome. Please keep it dependency-free and test with
-plain `nvim --headless --noplugin` (see below).
+Issues and PRs are welcome. Please keep it dependency-free and run the
+headless test suite before submitting:
 
 ```sh
-nvim --headless --noplugin --cmd "set rtp+=." \
-  -c "lua require('ai-terminals').setup(); print(table.concat(require('ai-terminals').list(), ','))" \
-  -c "qa"
+make test
 ```
+
+It drives context building, diagnostics capping, health checks and a
+toggle+send round-trip through the built-in terminal backend — no
+plugins required. CI runs the same suite (plus stylua) on Ubuntu and
+macOS.
 
 ## License
 

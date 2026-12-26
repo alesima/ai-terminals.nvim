@@ -5,6 +5,7 @@ local M = {}
 
 ---@class AITerminalSpec
 ---@field cmd string CLI command (e.g. "opencode")
+---@field id? string Terminal identity (Snacks backend; default: agent name)
 ---@field desc? string Short description
 ---@field key? string Keymap to toggle (e.g. "<leader>ao")
 ---@field mode? string[] Keymap modes
@@ -59,9 +60,13 @@ local function has_snacks()
   return ok and snacks ~= nil
 end
 
+---@param name string
 ---@param spec AITerminalSpec
-local function merged_opts(spec)
+local function merged_opts(name, spec)
   local opts = vim.tbl_deep_extend("force", M.options.terminal_opts or {}, spec.opts or {})
+  if opts.id == nil then
+    opts.id = name
+  end
   if opts.cwd == nil then
     opts.cwd = root_dir()
   end
@@ -134,6 +139,25 @@ local function find_term_buf(cmd)
   return best
 end
 
+---Resolve the terminal buffer for `name`: exact builtin state first, then
+---explicit id / cmd substring fallback (Snacks backend naming).
+---@param name string
+---@param spec AITerminalSpec
+---@return integer?
+local function buf_for(name, spec)
+  local s = state.builtin[name]
+  if s and s.buf and vim.api.nvim_buf_is_valid(s.buf) and vim.bo[s.buf].buftype == "terminal" then
+    return s.buf
+  end
+  if spec.id then
+    local by_id = find_term_buf(spec.id)
+    if by_id then
+      return by_id
+    end
+  end
+  return find_term_buf(spec.cmd)
+end
+
 ---Open (show) the agent terminal without closing it if already visible.
 ---@param name string
 function M.open(name)
@@ -141,7 +165,7 @@ function M.open(name)
   if not spec then
     return
   end
-  local opts = merged_opts(spec)
+  local opts = merged_opts(name, spec)
   if has_snacks() then
     require("snacks.terminal").open(spec.cmd, opts)
   else
@@ -157,7 +181,7 @@ function M.toggle(name)
   if not spec then
     return
   end
-  local opts = merged_opts(spec)
+  local opts = merged_opts(name, spec)
   if has_snacks() then
     require("snacks.terminal").toggle(spec.cmd, opts)
   else
@@ -236,7 +260,7 @@ function M.send(name, text)
   local attempts = 0
   local function try_paste()
     attempts = attempts + 1
-    local buf = find_term_buf(spec.cmd)
+    local buf = buf_for(name, spec)
     local job = buf and vim.b[buf].terminal_job_id
     if job and vim.fn.jobwait({ job }, 0)[1] == -1 then
       pcall(vim.api.nvim_chan_send, job, payload)
