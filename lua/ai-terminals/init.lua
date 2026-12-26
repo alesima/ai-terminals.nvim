@@ -1,5 +1,5 @@
 -- ai-terminals.nvim
--- Unified toggle for AI coding CLIs (opencode, codex, devin, claude, ...).
+-- Unified toggle for AI coding CLIs (opencode, codex, devin, claude, hermes, ...).
 -- Uses Snacks.terminal when available, with a built-in :terminal fallback.
 local M = {}
 
@@ -22,6 +22,7 @@ local defaults = {
     codex = { cmd = "codex", desc = "Codex", key = "<leader>ax", mode = { "n", "t" } },
     devin = { cmd = "devin", desc = "Devin", key = "<leader>ad", mode = { "n", "t" } },
     claude = { cmd = "claude", desc = "Claude Code", key = "<leader>ac", mode = { "n", "t" } },
+    hermes = { cmd = "hermes", desc = "Hermes Agent", key = "<leader>ah", mode = { "n", "t" } },
     gemini = { cmd = "gemini", desc = "Gemini CLI" },
     aider = { cmd = "aider", desc = "Aider" },
     cursor = { cmd = "cursor-agent", desc = "Cursor Agent" },

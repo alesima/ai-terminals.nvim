@@ -4,7 +4,7 @@
 [![license](https://img.shields.io/github/license/alesima/ai-terminals.nvim)](LICENSE)
 
 One picker to rule your AI coding CLIs. Toggle **opencode**, **codex**,
-**devin**, **claude**, **gemini**, **aider**, **cursor-agent** and
+**devin**, **claude**, **hermes**, **gemini**, **aider**, **cursor-agent** and
 **copilot** from Neovim — and send editor context (file, selection,
 diagnostics) straight into the agent's terminal.
 
@@ -67,6 +67,7 @@ require("ai-terminals").setup({})
 | `<leader>ax`           | Toggle codex                                         |
 | `<leader>ad`           | Toggle devin                                         |
 | `<leader>ac`           | Toggle claude                                        |
+| `<leader>ah`           | Toggle hermes (Hermes Agent)                         |
 | `<leader>as`           | Send file/selection context to the agent (last used, or picker) |
 | `:AITerminals`         | Picker with all configured agents                   |
 | `:AITerminals gemini`  | Toggle a specific agent directly                    |
@@ -134,8 +135,8 @@ require("ai-terminals").setup({
 })
 ```
 
-Defaults ship with eight agents. Only `opencode`, `codex`, `devin` and
-`claude` have keymaps out of the box; the rest (`gemini`, `aider`,
+Defaults ship with nine agents. Only `opencode`, `codex`, `devin`,
+`claude` and `hermes` have keymaps out of the box; the rest (`gemini`, `aider`,
 `cursor-agent`, `copilot`) are one picker keystroke away — add a `key`
 whenever you adopt one.
 

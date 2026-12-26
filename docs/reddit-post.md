@@ -40,8 +40,9 @@ the pattern into a small plugin: **ai-terminals.nvim**.
 What it does:
 
 - One toggle per agent (`<leader>ao`, `<leader>ax`, `<leader>ad`,
-  `<leader>ac`) plus a unified picker (`:AITerminals`) — 8 agents out of
-  the box, any command can be added as an agent
+  `<leader>ac`, `<leader>ah` for hermes) plus a unified picker
+  (`:AITerminals`) — 9 agents out of the box, any command can be added
+  as an agent
 - Send editor context (file ref, visual selection, diagnostics) straight
   into the agent's terminal with `<leader>as` / `:AITerminalsSend`
 - Snacks.terminal backend when available, built-in `:terminal` fallback —
