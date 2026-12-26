@@ -21,7 +21,7 @@ via GitHub, personal blog / X / LinkedIn, and dev.to is fine.
 Posting checklist (day of launch):
 
 - [ ] ≥ 2 months of commits visible on main
-- [ ] `docs/demo.gif` renders on the GitHub README
+- [ ] `demo.gif` renders on the GitHub README
 - [ ] Latest release tagged (notes mention what's new since v0.3.0)
 - [ ] Flair set to **Plugin**
 - [ ] AI disclosure included (already in body below — keep it)
@@ -59,7 +59,7 @@ opencode.nvim for the deep stuff (`@this`, accept/reject edits).
 
 Demo:
 
-![demo](https://github.com/alesima/ai-terminals.nvim/raw/main/docs/demo.gif)
+![demo](https://github.com/alesima/ai-terminals.nvim/raw/main/demo.gif)
 
 ```lua
 { "alesima/ai-terminals.nvim", version = "*", event = "VeryLazy", opts = {} }

@@ -12,7 +12,7 @@ Deliberately thin and provider-agnostic: built for people who switch
 between coding agents daily. No lock-in, no framework — just toggles
 and context, in ~600 lines with zero dependencies.
 
-![demo](docs/demo.gif)
+![demo](demo.gif)
 
 ## Why?
 
