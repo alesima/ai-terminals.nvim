@@ -32,7 +32,7 @@ local defaults = {
     goose = { cmd = "goose", desc = "Goose" },
     pi = { cmd = "pi", desc = "Pi" },
   },
-  terminal_opts = {},
+  terminal_opts = { win = { position = "float" } },
   auto_keymaps = true,
   send_key = "<leader>as",
 }
@@ -85,6 +85,33 @@ local function get_spec(name)
     return nil
   end
   return spec
+end
+
+---@param spec AITerminalSpec
+---@return boolean
+local function binary_missing(spec)
+  local binary = spec.cmd:match("^(%S+)") or spec.cmd
+  return vim.fn.executable(binary) == 0
+end
+
+---Fail soft on missing CLIs: no broken terminal, just a clear error.
+---@param name string
+---@param spec AITerminalSpec
+---@return boolean available
+local function ensure_available(name, spec)
+  if not binary_missing(spec) then
+    return true
+  end
+  local binary = spec.cmd:match("^(%S+)") or spec.cmd
+  vim.notify(
+    string.format(
+      "[ai-terminals] `%s` (%s) not found on PATH — install it first (see :checkhealth ai-terminals)",
+      binary,
+      name
+    ),
+    vim.log.levels.ERROR
+  )
+  return false
 end
 
 -- Opens (or reveals) the built-in fallback terminal for `name`, returns its buf.
@@ -166,7 +193,10 @@ end
 function M.open(name)
   local spec = get_spec(name)
   if not spec then
-    return
+    return false
+  end
+  if not ensure_available(name, spec) then
+    return false
   end
   local opts = merged_opts(name, spec)
   if has_snacks() then
@@ -175,6 +205,7 @@ function M.open(name)
     builtin_open(name, spec, opts)
   end
   M.last = name
+  return true
 end
 
 ---Toggle the agent terminal.
@@ -182,7 +213,10 @@ end
 function M.toggle(name)
   local spec = get_spec(name)
   if not spec then
-    return
+    return false
+  end
+  if not ensure_available(name, spec) then
+    return false
   end
   local opts = merged_opts(name, spec)
   if has_snacks() then
@@ -191,6 +225,7 @@ function M.toggle(name)
     builtin_toggle(name, spec, opts)
   end
   M.last = name
+  return true
 end
 
 ---List configured agent names (sorted).
@@ -213,7 +248,16 @@ function M.pick(cb)
     vim.notify("[ai-terminals] no agents configured", vim.log.levels.WARN)
     return
   end
-  vim.ui.select(names, { prompt = "AI terminal:" }, function(choice)
+  vim.ui.select(names, {
+    prompt = "AI terminal:",
+    format_item = function(item)
+      local spec = M.options.terminals[item]
+      if spec and binary_missing(spec) then
+        return item .. "  (not on PATH)"
+      end
+      return item
+    end,
+  }, function(choice)
     if not choice then
       return
     end
@@ -249,7 +293,9 @@ function M.send(name, text)
   if not spec then
     return
   end
-  M.open(name)
+  if not M.open(name) then
+    return false
+  end
 
   local payload = text
   if payload:sub(-1) ~= "\n" then
@@ -332,6 +378,11 @@ local function setup_keymaps()
         M.toggle(name)
       end, { desc = (spec.desc or name) .. " (ai-terminals)" })
     end
+  end
+
+  local ok, wk = pcall(require, "which-key")
+  if ok and wk.add then
+    wk.add({ { "<leader>a", group = "+ai terminals" } })
   end
 
   local send_key = M.options.send_key

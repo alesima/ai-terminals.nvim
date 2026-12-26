@@ -62,6 +62,7 @@ ai.setup({
     dummy = { cmd = "cat" },
     dummy2 = { cmd = "cat" },
     dummyargs = { cmd = "cat -n" },
+    missingdummy = { cmd = "definitely-not-a-real-binary-xyz" },
   },
 })
 
@@ -241,6 +242,26 @@ check("health: cmd with args resolves its binary", function()
   contains(text, "dummyargs: `cat -n` found on PATH", "args cmd healthy")
 end)
 
+check("toggle/open of missing CLI fails soft and opens nothing", function()
+  local before = #term_bufs()
+  eq(ai.toggle("missingdummy"), false, "toggle missing")
+  eq(ai.open("missingdummy"), false, "open missing")
+  eq(ai.send("missingdummy", "hello"), false, "send missing")
+  eq(#term_bufs(), before, "no terminal created")
+end)
+
+check("picker labels agents missing from PATH", function()
+  local captured
+  local original = vim.ui.select
+  vim.ui.select = function(_, opts, _)
+    captured = opts
+  end
+  ai.pick()
+  vim.ui.select = original
+  eq(captured.format_item("opencode"):find("not on PATH"), nil, "installed agent unmarked")
+  contains(captured.format_item("missingdummy"), "(not on PATH)", "missing agent marked")
+end)
+
 check("toggle + send round-trip through builtin terminal", function()
   ai.toggle("dummy")
   vim.wait(500, function()
@@ -268,6 +289,17 @@ check("two agents sharing one cmd get distinct terminals", function()
   end)
   eq(#term_bufs() >= 2, true, "distinct terminal buffers")
   ai.toggle("dummy2")
+end)
+
+check("plugin entry auto-applies defaults (zero-config)", function()
+  local files = vim.api.nvim_get_runtime_file("plugin/ai-terminals.lua", false)
+  eq(#files, 1, "entry file on runtimepath")
+  package.loaded["ai-terminals"] = nil
+  vim.g.loaded_ai_terminals = nil
+  dofile(files[1])
+  local fresh = require("ai-terminals")
+  contains(table.concat(fresh.list(), ","), "hermes", "defaults applied without setup()")
+  eq(vim.g.loaded_ai_terminals, 1, "loaded guard set")
 end)
 
 check("send_current on unnamed buffer is a no-op", function()

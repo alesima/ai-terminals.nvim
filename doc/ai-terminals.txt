@@ -33,8 +33,11 @@ lazy.nvim (with LazyVim, `opts = {}` calls `setup()` automatically):
 vim.pack:
 >
     vim.pack.add({ { src = "https://github.com/alesima/ai-terminals.nvim" } })
-    require("ai-terminals").setup({})
 <
+Works out of the box with defaults (keymaps included); call `setup()`
+only to customize. Toggling an agent whose CLI is not on PATH fails
+soft with a clear error instead of opening a broken terminal, and the
+picker marks missing agents `(not on PATH)`.
 
 COMMANDS                                                      *ai-terminals-cmd*
 

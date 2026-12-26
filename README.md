@@ -23,7 +23,9 @@ gives you one consistent interface for all of them:
   too (sends the entry under the cursor)
 - 🪟 **Snacks.terminal backend** when available (LazyVim), transparent
   fallback to built-in `:terminal`
-- ✅ `:checkhealth ai-terminals` tells you which CLIs are on your `PATH`
+- ✅ `:checkhealth ai-terminals` tells you which CLIs are on your `PATH`;
+  toggling a missing CLI fails soft with a clear error (no broken
+  terminal), and the picker marks missing agents `(not on PATH)`
 - 🧩 Bring your own CLI: any terminal command can be an "agent"
 
 ## Requirements
@@ -57,8 +59,10 @@ require("ai-terminals").setup({})
 
 ```lua
 vim.pack.add({ { src = "https://github.com/alesima/ai-terminals.nvim" } })
-require("ai-terminals").setup({})
 ```
+
+Works out of the box with defaults (keymaps included) — call
+`require("ai-terminals").setup({...})` only to customize.
 
 ## Usage
 
