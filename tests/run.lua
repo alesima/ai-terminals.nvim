@@ -258,7 +258,7 @@ check("picker labels agents missing from PATH", function()
   end
   ai.pick()
   vim.ui.select = original
-  eq(captured.format_item("opencode"):find("not on PATH"), nil, "installed agent unmarked")
+  eq(captured.format_item("dummy"):find("not on PATH"), nil, "installed agent unmarked")
   contains(captured.format_item("missingdummy"), "(not on PATH)", "missing agent marked")
 end)
 
