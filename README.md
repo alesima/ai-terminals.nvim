@@ -4,9 +4,9 @@
 [![license](https://img.shields.io/github/license/alesima/ai-terminals.nvim)](LICENSE)
 
 One picker to rule your AI coding CLIs. Toggle **opencode**, **codex**,
-**devin**, **claude**, **hermes**, **gemini**, **aider**, **cursor-agent** and
-**copilot** from Neovim — and send editor context (file, selection,
-diagnostics) straight into the agent's terminal.
+**devin**, **claude**, **hermes**, **gemini**, **aider**, **cursor-agent**,
+**copilot**, **crush**, **goose** and **pi** from Neovim — and send editor
+context (file, selection, diagnostics) straight into the agent's terminal.
 
 ![demo](docs/demo.gif)
 
@@ -19,7 +19,8 @@ gives you one consistent interface for all of them:
 - 🔀 **One toggle per agent** (`<leader>ao`, `<leader>ax`, …) plus a unified
   picker (`:AITerminals`)
 - 📎 **Send context** — current file, visual selection and diagnostics —
-  with `<leader>as` or `:AITerminalsSend`
+  with `<leader>as` or `:AITerminalsSend`. Works from neo-tree/oil buffers
+  too (sends the entry under the cursor)
 - 🪟 **Snacks.terminal backend** when available (LazyVim), transparent
   fallback to built-in `:terminal`
 - ✅ `:checkhealth ai-terminals` tells you which CLIs are on your `PATH`
@@ -135,9 +136,10 @@ require("ai-terminals").setup({
 })
 ```
 
-Defaults ship with nine agents. Only `opencode`, `codex`, `devin`,
+Defaults ship with twelve agents. Only `opencode`, `codex`, `devin`,
 `claude` and `hermes` have keymaps out of the box; the rest (`gemini`, `aider`,
-`cursor-agent`, `copilot`) are one picker keystroke away — add a `key`
+`cursor-agent`, `copilot`, `crush`, `goose`, `pi`) are one picker keystroke
+away — add a `key`
 whenever you adopt one.
 
 ## Lua API

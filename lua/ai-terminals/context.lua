@@ -3,8 +3,7 @@
 -- that any AI CLI can understand. Backend-agnostic by design.
 local M = {}
 
-local function relpath(buf)
-  local abs = vim.api.nvim_buf_get_name(buf)
+local function relpath_from(abs)
   if abs == "" then
     return nil
   end
@@ -17,6 +16,40 @@ local function relpath(buf)
     return abs:sub(#prefix + 1)
   end
   return abs
+end
+
+local function relpath(buf)
+  return relpath_from(vim.api.nvim_buf_get_name(buf))
+end
+
+---Path of the entry under the cursor in a file explorer buffer
+---(oil.nvim / neo-tree), or nil when `buf` is not a supported explorer.
+---@param buf integer
+---@return string?
+local function explorer_path(buf)
+  local ft = vim.bo[buf].filetype
+  if ft == "oil" then
+    local dir = vim.b[buf].oil_dir or vim.api.nvim_buf_get_name(buf):match("^oil://(.+)$")
+    if not dir then
+      return nil
+    end
+    local ok, oil = pcall(require, "oil")
+    local entry = ok and oil.get_cursor_entry and oil.get_cursor_entry() or nil
+    if entry and entry.name and entry.name ~= ".." then
+      return dir:gsub("/$", "") .. "/" .. entry.name
+    end
+    return dir
+  end
+  if ft == "neo-tree" then
+    local ok, manager = pcall(require, "neo-tree.sources.manager")
+    if not ok then
+      return nil
+    end
+    local state = manager.get_state(buf)
+    local node = state and state.tree and state.tree:get_node()
+    return node and node.path or nil
+  end
+  return nil
 end
 
 local function fence(ft, text)
@@ -46,14 +79,23 @@ end
 ---@field range? { [1]: integer, [2]: integer } 1-based start/end lines of a visual selection
 
 ---Build a context snippet for the current buffer. Returns "" when there is
----nothing meaningful to send (e.g. terminal or unnamed buffers).
+---nothing meaningful to send (e.g. terminal or unnamed buffers). Explorer
+---buffers (oil/neo-tree) send the entry under the cursor instead.
 ---@param opts? AIContextOpts
 ---@return string
 function M.build(opts)
   opts = opts or {}
   local buf = vim.api.nvim_get_current_buf()
   if vim.bo[buf].buftype ~= "" then
-    return ""
+    local expath = explorer_path(buf)
+    if not expath then
+      return ""
+    end
+    local shown = relpath_from(expath) or expath
+    if vim.fn.isdirectory(expath) == 1 then
+      return "Directory: " .. shown
+    end
+    return "File: " .. shown
   end
   local path = relpath(buf)
   if not path then

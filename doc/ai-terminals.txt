@@ -4,7 +4,8 @@ INTRODUCTION                                                  *ai-terminals*
 
 ai-terminals.nvim gives Neovim one consistent interface for AI coding
 CLI tools (opencode, codex, devin, claude, hermes, gemini, aider,
-cursor-agent, copilot, and any command you add yourself):
+cursor-agent, copilot, crush, goose, pi, and any command you add
+yourself):
 
   - One toggle per agent plus a unified picker (`:AITerminals`)
   - Send editor context (file ref, visual selection, diagnostics)
@@ -80,7 +81,7 @@ Each terminal spec (`AITerminalSpec`) fields:
   mode   Keymap modes (default { "n", "t" })
   opts   Extra terminal options passed to the Snacks backend
 
-Defaults ship with nine agents; only opencode, codex, devin, claude and
+Defaults ship with twelve agents; only opencode, codex, devin, claude and
 hermes have keymaps out of the box.
 
 LUA API                                                        *ai-terminals-api*
@@ -95,7 +96,9 @@ send(name, text)  Type text into the agent terminal (opens it first);
 send_current(name?, opts?)
                   Build context and send it; opts.range = {start, end}
 context.build({range=?})
-                  Build the snippet ("" when nothing to send)
+                  Build the snippet ("" when nothing to send). From
+                  oil/neo-tree buffers it sends the entry under the
+                  cursor instead of buffer contents.
 
 The context snippet looks like:
 >

@@ -72,6 +72,10 @@ check("defaults include hermes and custom terminals, sorted", function()
   contains(table.concat(list, ","), "dummyargs", "custom terminal")
   eq(ai.options.terminals.hermes.cmd, "hermes", "hermes cmd")
   eq(ai.options.terminals.hermes.key, "<leader>ah", "hermes keymap")
+  eq(ai.options.terminals.crush.cmd, "crush", "crush cmd")
+  eq(ai.options.terminals.goose.cmd, "goose", "goose cmd")
+  eq(ai.options.terminals.pi.cmd, "pi", "pi cmd")
+  eq(ai.options.terminals.pi.key, nil, "pi has no default keymap")
 end)
 
 check("unknown agent toggle is a no-op, not an error", function()
@@ -150,6 +154,73 @@ check("context: relpath respects directory boundary", function()
   vim.cmd("cd " .. old_cwd)
   contains(inside_out, "File: b.lua:1", "inside path is relative")
   contains(sibling_out, "File: " .. vim.api.nvim_buf_get_name(sibling) .. ":1", "sibling path stays absolute")
+end)
+
+check("context: neo-tree buffer sends node under cursor", function()
+  local buf, dir = make_buf({ "x" })
+  local target = dir .. "/saturn.lua"
+  package.preload["neo-tree.sources.manager"] = function()
+    return {
+      get_state = function()
+        return { tree = {
+          get_node = function()
+            return { path = target }
+          end,
+        } }
+      end,
+    }
+  end
+  package.loaded["neo-tree.sources.manager"] = nil
+  vim.api.nvim_set_current_buf(buf)
+  vim.bo[buf].buftype = "nofile"
+  vim.bo[buf].filetype = "neo-tree"
+  local out = require("ai-terminals.context").build()
+  package.preload["neo-tree.sources.manager"] = nil
+  package.loaded["neo-tree.sources.manager"] = nil
+  contains(out, "File: " .. target, "neo-tree node path")
+end)
+
+check("context: neo-tree without plugin builds empty snippet", function()
+  local buf = make_buf({ "x" })
+  vim.api.nvim_set_current_buf(buf)
+  vim.bo[buf].buftype = "nofile"
+  vim.bo[buf].filetype = "neo-tree"
+  eq(require("ai-terminals.context").build(), "", "neo-tree absent")
+end)
+
+check("context: oil buffer sends entry under cursor", function()
+  local dir = vim.fn.tempname()
+  vim.fn.mkdir(dir, "p")
+  local buf = vim.api.nvim_create_buf(false, false)
+  vim.api.nvim_buf_set_name(buf, "oil://" .. dir)
+  vim.bo[buf].buftype = "nofile"
+  vim.bo[buf].filetype = "oil"
+  vim.b[buf].oil_dir = dir
+  package.preload["oil"] = function()
+    return {
+      get_cursor_entry = function()
+        return { name = "entry.lua" }
+      end,
+    }
+  end
+  package.loaded["oil"] = nil
+  vim.api.nvim_set_current_buf(buf)
+  local out = require("ai-terminals.context").build()
+  package.preload["oil"] = nil
+  package.loaded["oil"] = nil
+  contains(out, "File: " .. dir .. "/entry.lua", "oil entry path")
+end)
+
+check("context: oil buffer without plugin sends its directory", function()
+  local dir = vim.fn.tempname()
+  vim.fn.mkdir(dir, "p")
+  local buf = vim.api.nvim_create_buf(false, false)
+  vim.api.nvim_buf_set_name(buf, "oil://" .. dir .. "/")
+  vim.bo[buf].buftype = "nofile"
+  vim.bo[buf].filetype = "oil"
+  vim.api.nvim_set_current_buf(buf)
+  local out = require("ai-terminals.context").build()
+  contains(out, "Directory: " .. dir, "oil dir fallback")
 end)
 
 check("health: cmd with args resolves its binary", function()
