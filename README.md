@@ -197,8 +197,7 @@ make test
 
 It drives context building, diagnostics capping, health checks and a
 toggle+send round-trip through the built-in terminal backend — no
-plugins required. CI runs the same suite (plus stylua) on Ubuntu and
-macOS.
+plugins required. CI runs the same suite (plus stylua) on Ubuntu.
 
 ## License
 
